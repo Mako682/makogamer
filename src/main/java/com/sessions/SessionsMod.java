@@ -52,16 +52,18 @@ public class SessionsMod implements ClientModInitializer {
 
     // ---- Default chat patterns (named groups "player" and "amount" are required) ----
     static final String AMOUNT = "(?<amount>[\\d,]+(?:\\.\\d+)?[kmbt]?)(?![a-z])";
-    static final String DEF_RECEIVED = "(?i)(?<player>\\w{1,16}) (?:has )?(?:paid|sent) you \\$?" + AMOUNT;
-    static final String DEF_SENT = "(?i)you (?:have )?(?:paid|sent) (?<player>\\w{1,16}) \\$?" + AMOUNT;
+    // DonutSMP writes "Name paid you $ 10K" (space after the $, names can start with a dot).
+    static final String DEF_RECEIVED = "(?i)(?<player>\\.?\\w{1,16}) (?:has )?(?:paid|sent) you \\$?\\s*" + AMOUNT;
+    static final String DEF_SENT = "(?i)you (?:have )?(?:paid|sent) (?<player>\\.?\\w{1,16}) \\$?\\s*" + AMOUNT;
+    static final int PATTERN_VERSION = 2; // bump to force-reset saved patterns to the defaults
 
     // Built-in extra wordings, always tried too, so it works without any setup.
     static final Pattern[] ALT_RECEIVED = {
-            Pattern.compile("(?i)you (?:have )?received \\$?" + AMOUNT + " from (?<player>\\w{1,16})"),
-            Pattern.compile("(?i)(?<player>\\w{1,16}) (?:has )?(?:gave|given|gifted) you \\$?" + AMOUNT),
+            Pattern.compile("(?i)you (?:have )?received \\$?\\s*" + AMOUNT + " from (?<player>\\.?\\w{1,16})"),
+            Pattern.compile("(?i)(?<player>\\.?\\w{1,16}) (?:has )?(?:gave|given|gifted) you \\$?\\s*" + AMOUNT),
     };
     static final Pattern[] ALT_SENT = {
-            Pattern.compile("(?i)you (?:have )?(?:paid|sent|gave) \\$?" + AMOUNT + " to (?<player>\\w{1,16})"),
+            Pattern.compile("(?i)you (?:have )?(?:paid|sent|gave) \\$?\\s*" + AMOUNT + " to (?<player>\\.?\\w{1,16})"),
     };
 
     // Fallback for payments you send: we watch your own /pay command and confirm it from the server's reply.
@@ -102,6 +104,7 @@ public class SessionsMod implements ClientModInitializer {
         String active;
         String received = DEF_RECEIVED;
         String sent = DEF_SENT;
+        int patternVersion; // 0 in old config files, so they get migrated in load()
         boolean hud = true;
         int hudX = 6;
         int hudY = 6;
@@ -210,6 +213,12 @@ public class SessionsMod implements ClientModInitializer {
         for (Session s : cfg.sessions) if (s.history == null) s.history = new ArrayList<>();
         if (cfg.received == null) cfg.received = DEF_RECEIVED;
         if (cfg.sent == null) cfg.sent = DEF_SENT;
+        if (cfg.patternVersion < PATTERN_VERSION) {
+            cfg.received = DEF_RECEIVED;
+            cfg.sent = DEF_SENT;
+            cfg.patternVersion = PATTERN_VERSION;
+            save();
+        }
         if (cfg.sessions.isEmpty()) {
             Session s = new Session();
             s.name = "Main";
@@ -591,4 +600,3 @@ public class SessionsMod implements ClientModInitializer {
         }
     }
 }
-
