@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "paysessions",
+  "version": "${version}",
+  "name": "Pay Sessions",
+  "description": "Editable money sessions that go up when you get /pay'd and down when you /pay.",
+  "authors": ["you"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.sessions.SessionsMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
